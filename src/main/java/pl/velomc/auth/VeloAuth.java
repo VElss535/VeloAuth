@@ -69,7 +69,7 @@ public class VeloAuth extends JavaPlugin implements Listener {
             gen.initialize(1024);
             this.serverKeyPair = gen.generateKeyPair();
         } catch (Exception e) {
-            getLogger().severe("Blad generowania kluczy RSA: " + e.getMessage());
+            getLogger().severe("Blad RSA: " + e.getMessage());
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
@@ -93,8 +93,6 @@ public class VeloAuth extends JavaPlugin implements Listener {
                 }
             }
         }, 40L, 60L);
-
-        getLogger().info("VeloAuth 1.0.0 uruchomiony (Tryb Premium + Non-Premium aktywny)!");
     }
 
     private void registerProtocolListeners() {
@@ -133,7 +131,7 @@ public class VeloAuth extends JavaPlugin implements Listener {
                         pm.sendServerPacket(event.getPlayer(), encBegin);
                     } catch (Exception ex) {
                         pendingSessions.remove(lower);
-                        event.getPlayer().kickPlayer("§cBłąd weryfikacji sesji Premium. Spróbuj ponownie.");
+                        event.getPlayer().kickPlayer("§cBłąd weryfikacji sesji Premium.");
                     }
                 }
             }
@@ -188,10 +186,10 @@ public class VeloAuth extends JavaPlugin implements Listener {
                         loginStart.getStrings().write(0, session.username);
                         pm.receiveClientPacket(tempPlayer, loginStart, false);
                     } else {
-                        tempPlayer.kickPlayer("§cNie udało się potwierdzić sesji w Mojang! Uruchom ponownie launcher Premium.");
+                        tempPlayer.kickPlayer("§cNie udało się potwierdzić sesji w Mojang!");
                     }
                 } catch (Exception ex) {
-                    tempPlayer.kickPlayer("§cBłąd autoryzacji Premium: " + ex.getMessage());
+                    tempPlayer.kickPlayer("§cBłąd autoryzacji Premium.");
                 }
             }
         });
@@ -199,13 +197,10 @@ public class VeloAuth extends JavaPlugin implements Listener {
 
     private boolean checkMojangPremium(String username) {
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://mojang.com" + username))
-                    .timeout(Duration.ofSeconds(3))
-                    .GET()
-                    .build();
+            String api = "https://mojang.com" + username;
+            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(api)).timeout(Duration.ofSeconds(3)).GET().build();
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            return res.statusCode() == 200 && res.body().contains("\"id\"");
+            return res.statusCode() == 200 && res.body().length() > 10;
         } catch (Exception e) {
             return false;
         }
@@ -213,10 +208,14 @@ public class VeloAuth extends JavaPlugin implements Listener {
 
     private boolean verifyHasJoinedMojang(String username, String serverHash) {
         try {
-            String url = "https://mojang.com"
-                    + username + "&serverId=" + serverHash;
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(4))
-                    .GET()
-                    .build();
+            String api = "https://mojang.com" + username + "&serverId=" + serverHash;
+            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(api)).timeout(Duration.ofSeconds(4)).GET().build();
+            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            return res.statusCode() == 200 && res.body().length() > 10;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJoin(PlayerJoinEvent event) {
