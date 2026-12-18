@@ -1,0 +1,19 @@
+name: VeloAuth
+version: 1.0.0
+main: pl.velomc.auth.VeloAuth
+api-version: '1.21'
+depend: [ProtocolLib]
+commands:
+  register:
+    description: Rejestracja konta Non-Premium
+    aliases: [reg, zarejestruj]
+  login:
+    description: Logowanie na konto Non-Premium
+    aliases: [l, zaloguj]
+  changepassword:
+    description: Zmiana hasla
+    aliases: [changepass, zmienhaslo]
+  premium:
+    description: Wlacz tryb autologowania Premium
+  cracked:
+    description: Wylacz tryb Premium (powrot do hasla)
