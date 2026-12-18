@@ -195,10 +195,15 @@ public class VeloAuth extends JavaPlugin implements Listener {
         });
     }
 
-    private boolean checkMojangPremium(String username) {
+  private boolean checkMojangPremium(String username) {
         try {
-            String api = "https://mojang.com" + username;
-            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(api)).timeout(Duration.ofSeconds(3)).GET().build();
+            String host = "https://mojang.com";
+            String path = "/users/profiles/minecraft/";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://" + host + path + username))
+                    .timeout(Duration.ofSeconds(3))
+                    .GET()
+                    .build();
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             return res.statusCode() == 200 && res.body().length() > 10;
         } catch (Exception e) {
@@ -208,14 +213,16 @@ public class VeloAuth extends JavaPlugin implements Listener {
 
     private boolean verifyHasJoinedMojang(String username, String serverHash) {
         try {
-            String api = "https://mojang.com" + username + "&serverId=" + serverHash;
-            HttpRequest req = HttpRequest.newBuilder().uri(URI.create(api)).timeout(Duration.ofSeconds(4)).GET().build();
+            String host = "https://mojang.com";
+            String path = "/session/minecraft/hasJoined?username=";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://" + host + path + username + "&serverId=" + serverHash))
+                    .timeout(Duration.ofSeconds(4))
+                    .GET()
+                    .build();
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             return res.statusCode() == 200 && res.body().length() > 10;
         } catch (Exception e) {
             return false;
         }
     }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onJoin(PlayerJoinEvent event) {
